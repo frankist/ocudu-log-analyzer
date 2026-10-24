@@ -80,6 +80,14 @@ while IFS= read -r -d '' src; do
     fi
 done < <(find "$REPO_ROOT" \( -name .git -o -name 'build*' \) -prune -o -name CLAUDE.local.md \( -type f -o -type l \) -print0)
 
+# Project settings are read from the worktree root only, so without a copy every local permission is lost.
+LOCAL_SETTINGS=none
+if [ -e "$REPO_ROOT/.claude/settings.local.json" ] && [ ! -e "$WORKTREE_PATH/.claude/settings.local.json" ]; then
+    mkdir -p "$WORKTREE_PATH/.claude"
+    cp -P "$REPO_ROOT/.claude/settings.local.json" "$WORKTREE_PATH/.claude/settings.local.json"
+    LOCAL_SETTINGS=copied
+fi
+
 # --- Phase 6: summary ---
 cat <<EOF
 
@@ -96,4 +104,5 @@ To build:
 ccache sharing : CCACHE_BASEDIR set automatically via direnv on cd
 Debug paths    : -fdebug-prefix-map remaps DWARF paths to relative
 CLAUDE.local.md: $LOCAL_MD_COUNT file(s) copied from $REPO_ROOT
+settings.local : $LOCAL_SETTINGS
 EOF
