@@ -71,7 +71,7 @@ Match the user's branch or path against the list. If ambiguous or unspecified, s
 
 If the session cwd is inside `$WORKTREE_PATH` (entered with `EnterWorktree`), first call
 `ExitWorktree` with `action: "keep"` to return to the main checkout; the script removes the
-directory itself.
+directory itself, and refuses while the cwd is still inside it.
 
 ```bash
 "${CLAUDE_SKILL_DIR}/scripts/remove_worktree.sh" "$WORKTREE_PATH"
