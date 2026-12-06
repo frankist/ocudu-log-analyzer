@@ -39,8 +39,10 @@ if it is not `main`/`master`/`dev`.
 Run the script directly:
 
 ```bash
-"${CLAUDE_SKILL_DIR}/scripts/create_worktree.sh" "$REPO_ROOT" "$BRANCH"
+"${CLAUDE_SKILL_DIR}/scripts/create_worktree.sh" "$REPO_ROOT" "$BRANCH" [BASE]
 ```
+
+A branch that exists neither locally nor on `origin` is created from `BASE`, default `HEAD`.
 
 The script handles worktree creation (with local/remote/new-branch detection) and copies every
 `CLAUDE.local.md` of the main repo into the same relative path of the worktree, and its

@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Usage: create_worktree.sh <repo_root> <branch>
+# Usage: create_worktree.sh <repo_root> <branch> [base]
 #   repo_root  — absolute path to the main git repo
 #   branch     — branch to check out in the new worktree
+#   base       — ref a new branch starts from (default: HEAD)
 set -euo pipefail
 
 REPO_ROOT="$1"
 BRANCH="$2"
+BASE="${3:-HEAD}"
 
 REPO_NAME="$(basename "$REPO_ROOT")"
 REPO_PARENT="$(dirname "$REPO_ROOT")"
 WORKTREES_DIR="$REPO_PARENT/$REPO_NAME-worktrees"
-WORKTREE_PATH="$WORKTREES_DIR/$REPO_NAME-$BRANCH"
+# Flattened so a branch like fix/x gives one directory, not a nested one.
+WORKTREE_PATH="$WORKTREES_DIR/$REPO_NAME-${BRANCH//\//-}"
 
 # --- Create worktree ---
 mkdir -p "$WORKTREES_DIR"
@@ -21,7 +24,7 @@ if [ -d "$WORKTREE_PATH" ]; then
         echo "Worktree already exists at $WORKTREE_PATH, reusing it."
     else
         WORKTREE_PATH="${WORKTREE_PATH}-2"
-        git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$WORKTREE_PATH" HEAD
+        git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$WORKTREE_PATH" "$BASE"
     fi
 elif git -C "$REPO_ROOT" show-ref --verify --quiet "refs/heads/$BRANCH"; then
     git -C "$REPO_ROOT" worktree add "$WORKTREE_PATH" "$BRANCH"
@@ -29,7 +32,7 @@ elif git -C "$REPO_ROOT" show-ref --verify --quiet "refs/remotes/origin/$BRANCH"
     git -C "$REPO_ROOT" fetch origin "$BRANCH"
     git -C "$REPO_ROOT" worktree add "$WORKTREE_PATH" -b "$BRANCH" "origin/$BRANCH"
 else
-    git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$WORKTREE_PATH" HEAD
+    git -C "$REPO_ROOT" worktree add -b "$BRANCH" "$WORKTREE_PATH" "$BASE"
 fi
 
 # --- Copy personal agent instructions ---

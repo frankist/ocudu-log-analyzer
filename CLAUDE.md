@@ -39,7 +39,7 @@ Layer knowledge lives in `references/layers/*.md` — these files grow over time
 
 ### fix-gitlab-issue
 
-Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted ninja/ctest, and writes a report. On user approval, commits, pushes, and opens an MR.
+Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted `rbuild-auto` builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR.
 
 Scripts under `scripts/` wrap the GitLab API calls. `GITLAB_AI_TOKEN` env var must be set (api-scoped personal access token).
 

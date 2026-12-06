@@ -26,7 +26,7 @@ It analyses the log in layers, starting with the cheap aggregate metrics and dri
 
 Autonomously investigates and fixes a GitLab issue in an isolated git worktree. Trigger: share a GitLab issue URL and ask to fix or investigate it.
 
-The skill reads the issue and all comments, assesses whether a local fix is feasible, creates a worktree on a new branch, locates the relevant code, attempts to reproduce the bug, implements a fix, and validates it with targeted ninja/ctest. It then writes a report and—on your approval—commits, pushes, and opens an MR.
+The skill reads the issue and all comments, assesses whether a local fix is feasible, creates a worktree on a new branch, locates the relevant code, attempts to reproduce the bug, implements a fix, and validates it with targeted `rbuild-auto` builds and tests. It then writes a report and—on your approval—commits, pushes, and opens an MR.
 
 Requires `GITLAB_AI_TOKEN` (api-scoped personal access token) in your environment.
 

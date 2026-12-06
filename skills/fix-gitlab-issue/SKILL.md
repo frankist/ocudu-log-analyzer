@@ -7,7 +7,7 @@ description: >
   followed by or combined with a GitLab URL or issue number.
 version: 1.0.0
 user-invocable: true
-allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/get_context.sh:*), Bash(${CLAUDE_SKILL_DIR}/scripts/create_mr.sh:*)
+allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/get_context.sh:*), Bash(${CLAUDE_SKILL_DIR}/scripts/create_mr.sh:*), Bash(${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/create_worktree.sh:*), Bash(${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/remove_worktree.sh:*)
 ---
 
 # fix-gitlab-issue
@@ -143,33 +143,28 @@ Ask via `AskUserQuestion`: "Do you want to proceed with this fix?"
 
 **Create branch name:** `fix/issue-<IID>-<3-4-word-slug>` where the slug is a lowercase hyphenated summary of the issue title (e.g. `fix/issue-1234-null-ptr-in-scheduler`).
 
-**Check for an existing worktree** at the target path before creating:
+**Create the worktree** with the `manage-worktree` skill's script, which puts it in
+`<repo>-worktrees/<repo>-<branch>`, reuses it if it exists, and starts a new branch from `origin/$BASE_BRANCH`:
 ```bash
-WORKTREE_PATH="/tmp/fix-$(basename "$PROJECT_PATH")-$ISSUE_IID"
-git worktree list | grep "$WORKTREE_PATH"
+git fetch origin "$BASE_BRANCH"
+"${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/create_worktree.sh" "$(git rev-parse --show-toplevel)" \
+  "fix/issue-$ISSUE_IID-<slug>" "origin/$BASE_BRANCH"
 ```
-If it already exists, reuse it (skip the `git worktree add` step). Otherwise create a new branch and worktree in one step:
-```bash
-git worktree add -b "fix/issue-$ISSUE_IID-<slug>" "$WORKTREE_PATH" "$BASE_BRANCH"
-```
+Take `WORKTREE_PATH` from the `Location` line of its summary.
 
 All subsequent file reads and edits must target paths under `$WORKTREE_PATH`, not the main repo checkout.
 
-**Read project instructions.** Check `$WORKTREE_PATH/CLAUDE.md` for project-specific cmake flags, build requirements, and test conventions before configuring the build. If the file does not exist or does not mention cmake, use the defaults below.
+**Read project instructions.** Check `$WORKTREE_PATH/CLAUDE.md` for test conventions.
 
-**Create a dedicated build directory** in `/tmp` for this worktree to avoid collisions with the user's regular workflow:
-```bash
-BUILD_PATH="/tmp/fix-$(basename "$PROJECT_PATH")-$ISSUE_IID-build"
-cmake -S "$WORKTREE_PATH" -B "$BUILD_PATH" -DCMAKE_BUILD_TYPE=RelWithDebInfo -G Ninja \
-  -DLINKER=mold -DBUILD_TESTING=On -DCMAKE_CXX_COMPILER_LAUNCHER=
-```
-Pass `-DCMAKE_CXX_COMPILER_LAUNCHER=` (empty) to explicitly disable ccache even if the project enables it by default — the temporary build directory gets no cache hits and would only contaminate the user's ccache with throwaway objects.
+Build and test with `rbuild-auto` run from inside the worktree; it keeps one build dir per checkout and shares
+ccache with the other checkouts.
 
 ## Phase 7 — Understand & Reproduce
 
 **Attempt reproduction** following build and test conventions from `CLAUDE.md`:
 
-- If a specific test or test target is mentioned → find it, build it, run it with ctest.
+- If a specific test or test target is mentioned → find it, then build and run it with
+  `(cd "$WORKTREE_PATH" && rbuild-auto test -q --target <target> -- -R <pattern> --output-on-failure)`.
 - If a runtime scenario is described → check if an existing test covers it, or write a minimal new unit test in the worktree.
 - If external hardware is required → skip reproduction, note it, proceed to fix.
 
@@ -184,13 +179,13 @@ Make the code changes in `$WORKTREE_PATH`. Follow all coding conventions from `C
 
 **Build only the specific target(s) affected by the fix** — never build all targets. Identify the relevant target from the test file path or CMakeLists.txt and build it directly:
 ```bash
-cmake --build "$BUILD_PATH" --target <specific_target> -- -j$(nproc)
+(cd "$WORKTREE_PATH" && rbuild-auto build -q --target <specific_target>)
 ```
 Fix any compiler errors before proceeding.
 
 **Run tests.** After a clean build, run only the relevant tests — never the full suite:
 - The reproducing test (if created)
-- The specific test target(s) built above (`ctest --test-dir "$BUILD_PATH" -R <pattern> --output-on-failure`)
+- The specific test target(s) built above (`(cd "$WORKTREE_PATH" && rbuild-auto test -q --target <specific_target> -- -R <pattern> --output-on-failure)`)
 
 If tests fail after the fix, document it honestly in the report — do **not** paper over failures or silently skip them.
 
@@ -307,10 +302,9 @@ EOF
      "$MR_TITLE" "$MR_DESC"
    ```
    Print the returned URL.
-5. Ask the user whether to clean up the worktree and build directory, then if confirmed:
+5. Ask the user whether to remove the worktree, then if confirmed:
    ```bash
-   git worktree remove "$WORKTREE_PATH"
-   rm -rf "$BUILD_PATH"
+   "${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/remove_worktree.sh" "$WORKTREE_PATH"
    ```
 
 ## Error handling
@@ -318,6 +312,6 @@ EOF
 - `glab` command fails → print the raw output and stop with a clear error.
 - Build fails repeatedly → document errors, stop, include them in the report.
 - Tests fail after fix → include failure output in the report; do not create MR until user decides.
-- Worktree path already exists → reuse it (Phase 6).
+- Worktree path already exists → `create_worktree.sh` reuses it if the branch matches; otherwise it creates one with a `-2` suffix.
 - Push rejected (non-fast-forward) → do not force-push; inform the user and stop.
 - MR creation fails → print the raw `create_mr.sh` output and stop; the worktree is preserved for retry.
