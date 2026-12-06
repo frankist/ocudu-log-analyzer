@@ -70,9 +70,10 @@ Do not begin any code search until the user confirms the entry point.
 
 ## Phase 3 — Code Investigation (read-only — no edits until Phase 6)
 
-**Analyze logs.** If `analyze-ran-log` is available, check the issue and all its comments for log data:
-- Inline OCUDU log output → invoke `analyze-ran-log` on it.
-- CI job URL (e.g. `https://gitlab.com/<project>/-/jobs/<id>`) → invoke `analyze-ran-log` on it directly.
+**Analyze logs.** Read the issue and all its comments for log data. Take the newest CI job they reference
+(e.g. `https://gitlab.com/<project>/-/jobs/<id>`): a later comment often points at a rerun. If `analyze-ran-log`
+is available, call it with the Skill tool on that job URL or on the inline OCUDU log output, before reading logs
+yourself. It covers Retina runs and unit-test (ctest/gtest) jobs alike.
 
 Tell the skill the reported symptom, affected component, and relevant error strings from the issue.
 
