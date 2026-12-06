@@ -142,14 +142,14 @@ For all other categories, continue to Phase 5.
 ## Phase 5 — Create Worktree on MR Branch
 
 **Create the worktree on the MR's source branch** with the `manage-worktree` skill's script, which puts it in
-`<repo>-worktrees/<repo>-<branch>` (reusing it if it exists) and configures a build directory inside it that shares
-ccache with the other worktrees:
+`<repo>-worktrees/<repo>-<branch>` (reusing it if it exists):
 ```bash
 git fetch origin "${MR_SOURCE_BRANCH}"
 "${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/create_worktree.sh" "$(git rev-parse --show-toplevel)" \
-  "${MR_SOURCE_BRANCH}" RelWithDebInfo
+  "${MR_SOURCE_BRANCH}"
 ```
-Take `WORKTREE_PATH` (`Location`) and `BUILD_PATH` (the `cmake --build` directory) from its summary.
+Take `WORKTREE_PATH` (`Location`) from its summary. Build and test with `rbuild-auto` run from inside the worktree,
+which keeps one build dir per checkout.
 
 If `git worktree add` fails because the branch is already checked out elsewhere (e.g. the main repo), stop and ask the
 user whether to work in that checkout instead.
@@ -191,7 +191,7 @@ Apply code fixes **in the worktree** following the project's coding conventions 
   Reproduce first, on a detached checkout of the broken commit, so the fix is verified where CI fails:
   ```bash
   git -C "$WORKTREE_PATH" checkout --detach "$BROKEN_SHA"
-  cmake --build "$BUILD_PATH" --target <target> -- -j$(nproc)
+  (cd "$WORKTREE_PATH" && rbuild-auto build -q --target <target>)
   ```
   Then write the minimal fix and fold it into that commit, keeping the tip content identical:
   ```bash
@@ -210,22 +210,22 @@ Apply code fixes **in the worktree** following the project's coding conventions 
   ```bash
   for sha in $(git -C "$WORKTREE_PATH" rev-list --reverse "origin/${MR_TARGET_BRANCH}..HEAD"); do
     git -C "$WORKTREE_PATH" checkout --detach "$sha" &&
-    cmake --build "$BUILD_PATH" --target <target> -- -j$(nproc) || echo "BROKEN: $sha"
+    (cd "$WORKTREE_PATH" && rbuild-auto build -q --target <target>) || echo "BROKEN: $sha"
   done
   git -C "$WORKTREE_PATH" checkout "${MR_SOURCE_BRANCH}"
   ```
-  Reuse the same `$BUILD_PATH` across commits so incremental builds keep this cheap. If the range is large, bound it to the commits after the first failure rather than the whole branch, and say in the report which commits were skipped.
+  The worktree keeps one build dir across commits, so incremental builds keep this cheap. If the range is large, bound it to the commits after the first failure rather than the whole branch, and say in the report which commits were skipped.
 
 **Build only the affected target.** Identify the CMake target from the failing file path, then:
 ```bash
-cmake --build "$BUILD_PATH" --target <specific_target> -- -j$(nproc)
+(cd "$WORKTREE_PATH" && rbuild-auto build -q --target <specific_target>)
 ```
 Fix compiler errors iteratively. Do not proceed to testing until the build is clean.
 
 **Run all test targets that failed in the CI job.** From the log analysis in Phase 4, collect every distinct test binary that appeared in the FAILED list (e.g. `common_scheduler_test`, `scheduler_test`, `du_high_sr_config_test`). Build and run each one:
 ```bash
-cmake --build "$BUILD_PATH" --target <test_target_1> <test_target_2> ... -- -j$(nproc)
-ctest --test-dir "$BUILD_PATH" -R "^(test_target_1|test_target_2|...)$" --output-on-failure -j$(nproc)
+(cd "$WORKTREE_PATH" && rbuild-auto test -q --target <test_target_1> --target <test_target_2> ... \
+  -- -R "^(test_target_1|test_target_2|...)$" --output-on-failure)
 ```
 Do not narrow the pattern further — if the CI ran the whole binary and it failed, run the whole binary. Never run the full suite beyond what failed.
 

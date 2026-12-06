@@ -1,8 +1,7 @@
 ---
 name: manage-worktree
 description: >
-  Create or remove a git worktree for the current project with ccache sharing enabled across
-  worktrees. Trigger phrases: "create worktree", "add worktree", "setup worktree", "new worktree
+  Create or remove a git worktree for the current project and switch the session into it. Trigger phrases: "create worktree", "add worktree", "setup worktree", "new worktree
   for <branch>", "remove worktree", "delete worktree", "clean up worktree".
 version: 1.0.0
 user-invocable: true
@@ -10,10 +9,8 @@ user-invocable: true
 
 # manage-worktree
 
-Create or remove a git worktree with ccache sharing across worktrees. The build directory lives
-inside the worktree; `CCACHE_BASEDIR` and `-fdebug-prefix-map` normalise paths so object files
-cached in one worktree are reused in another. direnv (required) sets `CCACHE_BASEDIR` automatically
-on `cd` via a generated `.envrc`.
+Create or remove a git worktree. Builds go through `rbuild-auto` from inside the worktree, which
+shares ccache across checkouts, so the skill configures no build.
 
 ## Trigger detection
 
@@ -34,25 +31,28 @@ Extract:
 - `REPO_PARENT` — `dirname "$REPO_ROOT"`
 - `WORKTREES_DIR` — `"$REPO_PARENT/$REPO_NAME-worktrees"`
 
-**Ask the user for two things** (can be combined in one message):
-1. **Branch name** — the branch to check out in the new worktree. Suggest the current branch if it
-   is not `main`/`master`/`dev`.
-2. **Build type** — `Debug`, `RelWithDebInfo`, or `Release`.
+**Ask the user for the branch name** to check out in the new worktree. Suggest the current branch
+if it is not `main`/`master`/`dev`.
 
 ### Phase 2 — Run the setup script
 
 Run the script directly:
 
 ```bash
-"${CLAUDE_SKILL_DIR}/scripts/create_worktree.sh" "$REPO_ROOT" "$BRANCH" "$BUILD_TYPE"
+"${CLAUDE_SKILL_DIR}/scripts/create_worktree.sh" "$REPO_ROOT" "$BRANCH"
 ```
 
-The script handles all remaining work: worktree creation (with local/remote/new-branch detection),
-cmake configuration, `worktree.cmake` toolchain file, `.envrc` generation, `direnv allow`, and
-copying every `CLAUDE.local.md` of the main repo into the same relative path of the worktree, and
-its `.claude/settings.local.json` into the worktree's `.claude/`. It
-exits immediately with an error if direnv is not installed. It prints the final summary itself —
+The script handles worktree creation (with local/remote/new-branch detection) and copies every
+`CLAUDE.local.md` of the main repo into the same relative path of the worktree, and its
+`.claude/settings.local.json` into the worktree's `.claude/`. It prints the final summary itself;
 relay it to the user.
+
+### Phase 3 — Switch the session into the worktree
+
+Unless the user asked to stay in the current checkout, call the `EnterWorktree` tool with `path`
+set to the `Location` line of the summary. Without this the session cwd stays in `REPO_ROOT`, so
+relative paths, Bash commands and the status line keep pointing at the main checkout. If the tool
+refuses, tell the user and suggest `cd <Location> && claude` instead.
 
 ---
 
@@ -68,6 +68,10 @@ Match the user's branch or path against the list. If ambiguous or unspecified, s
 (excluding the main worktree) and ask the user to pick one.
 
 ### Phase 2 — Run the remove script
+
+If the session cwd is inside `$WORKTREE_PATH` (entered with `EnterWorktree`), first call
+`ExitWorktree` with `action: "keep"` to return to the main checkout; the script removes the
+directory itself.
 
 ```bash
 "${CLAUDE_SKILL_DIR}/scripts/remove_worktree.sh" "$WORKTREE_PATH"
@@ -86,8 +90,6 @@ explicit confirmation. On confirmation, re-run with `--force`:
 
 | Situation | Action |
 |---|---|
-| `create_worktree.sh` exits non-zero | Read the error; if cmake failure, leave worktree intact and ask how to proceed |
+| `create_worktree.sh` exits non-zero | Show the git error and ask how to proceed |
 | `remove_worktree.sh` exits non-zero | Unsaved work — show details, ask for confirmation, re-run with `--force` |
 | Branch already checked out in another worktree | Tell the user which worktree has it; offer to reuse or pick a different branch |
-| direnv not installed | `create_worktree.sh` exits with an error and prints install instructions |
-| ccache not installed | No action needed — builds work, just without cross-worktree cache sharing |
