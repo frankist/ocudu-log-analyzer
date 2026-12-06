@@ -26,15 +26,7 @@ It analyses the log in layers, starting with the cheap aggregate metrics and dri
 
 Autonomously investigates and fixes a GitLab issue in an isolated git worktree. Trigger: share a GitLab issue URL and ask to fix or investigate it.
 
-The skill reads the issue and all comments, assesses whether a local fix is feasible, creates a worktree on a new branch, locates the relevant code, attempts to reproduce the bug, implements a fix, and validates it with targeted ninja/ctest. It then writes a report and—on your approval—commits, pushes, and opens an MR.
-
-Requires `GITLAB_AI_TOKEN` (api-scoped personal access token) in your environment.
-
-### fix-gitlab-mr
-
-Investigates and fixes failing CI jobs on a GitLab MR. Trigger: share an MR URL and ask to fix or diagnose a failing pipeline.
-
-The skill checks the latest pipeline status, lists failed jobs, lets you pick one, downloads and analyses the job log, then for fixable failures (compilation, linker, test, clang-tidy, clang-format) creates a worktree on the MR's source branch, applies a fix, validates it with targeted ninja/ctest, and proposes a commit back to the same branch. Infrastructure failures (timeouts, missing credentials, hardware) are reported but not acted on.
+The skill reads the issue and all comments, assesses whether a local fix is feasible, creates a worktree on a new branch, locates the relevant code, attempts to reproduce the bug, implements a fix, and validates it with targeted `rbuild-auto` builds and tests. It then writes a report and—on your approval—commits, pushes, and opens an MR.
 
 Requires `GITLAB_AI_TOKEN` (api-scoped personal access token) in your environment.
 
@@ -70,7 +62,7 @@ With this setup you can branch, edit layer reference files or skill instructions
 
 ### GitLab token
 
-`fix-gitlab-issue` and `fix-gitlab-mr` require a GitLab personal access token with `api` scope. Set it in one of two ways:
+`fix-gitlab-issue` requires a GitLab personal access token with `api` scope. Set it in one of two ways:
 
 **Shell environment** — add to your `.bashrc` / `.zshrc`:
 
@@ -100,10 +92,6 @@ Skills trigger automatically from natural language. Examples:
 **fix-gitlab-issue**
 - "Fix this issue: https://gitlab.com/ocudu/ocudu/-/issues/1234"
 - "Look at issue #567 and fix it"
-
-**fix-gitlab-mr**
-- "The pipeline is failing on this MR: https://gitlab.com/ocudu/ocudu/-/merge_requests/618"
-- "Fix the CI failure on !618"
 
 ## Contributing
 
