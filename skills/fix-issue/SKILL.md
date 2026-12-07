@@ -146,15 +146,13 @@ Take `WORKTREE_PATH` from the `Location` line of its summary.
 
 All subsequent file reads and edits must target paths under `$WORKTREE_PATH`, not the main repo checkout.
 
-Build and test with `rbuild-auto` run from inside the worktree; it keeps one build dir per checkout and shares
-ccache with the other checkouts.
+Build and test from inside the worktree, with the commands the project's `CLAUDE.md` or `AGENTS.md` prescribes.
 
 ## Phase 7 — Understand & Reproduce
 
-**Attempt reproduction** following build and test conventions from `CLAUDE.md`:
+**Attempt reproduction:**
 
-- If a specific test or test target is mentioned → find it, then build and run it with
-  `(cd "$WORKTREE_PATH" && rbuild-auto test -q --target <target> -- -R <pattern> --output-on-failure)`.
+- If a specific test or test target is mentioned → find it, then build and run only that test.
 - If a runtime scenario is described → check if an existing test covers it, or write a minimal new unit test in the worktree.
 - If external hardware is required → skip reproduction, note it, proceed to fix.
 
@@ -167,17 +165,13 @@ Document the result as one of:
 
 Make the code changes in `$WORKTREE_PATH`. Follow all coding conventions from `CLAUDE.md` and the project's `.clang-format`.
 
-**Build only the specific target(s) affected by the fix** — never build all targets. List the test targets that
-cover a changed file with `(cd "$WORKTREE_PATH" && rbuild-auto tests-for <file>)` rather than reading
-CMakeLists.txt, then build them directly:
-```bash
-(cd "$WORKTREE_PATH" && rbuild-auto build -q --target <specific_target>)
-```
-Fix any compiler errors before proceeding.
+**Build only the specific target(s) affected by the fix** — never build all targets. Find the test target that
+covers a changed file from the test directory mirroring its path, then build that target alone. Fix any compiler
+errors before proceeding.
 
 **Run tests.** After a clean build, run only the relevant tests — never the full suite:
 - The reproducing test (if created)
-- The specific test target(s) built above (`(cd "$WORKTREE_PATH" && rbuild-auto test -q --target <specific_target> -- -R <pattern> --output-on-failure)`)
+- The specific test target(s) built above
 
 If tests fail after the fix, document it honestly in the report — do **not** paper over failures or silently skip them.
 

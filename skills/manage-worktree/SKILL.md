@@ -9,8 +9,8 @@ user-invocable: true
 
 # manage-worktree
 
-Create or remove a git worktree. Builds go through `rbuild-auto` from inside the worktree, which
-shares ccache across checkouts, so the skill configures no build.
+Create or remove a git worktree. The skill configures no build; build from inside the worktree with the
+project's own build commands.
 
 ## Trigger detection
 

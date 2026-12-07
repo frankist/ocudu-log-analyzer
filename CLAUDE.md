@@ -28,7 +28,7 @@ skills/
 
 ### fix-issue
 
-Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted `rbuild-auto` builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR.
+Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR.
 
 Scripts under `scripts/` wrap the GitLab API calls. `GITLAB_AI_TOKEN` env var must be set (api-scoped personal access token).
 
@@ -36,8 +36,8 @@ Scripts under `scripts/` wrap the GitLab API calls. `GITLAB_AI_TOKEN` env var mu
 
 Triggered when the user asks to create or remove a git worktree. Creates the worktree under
 `<repo_parent>/<repo_name>-worktrees/<repo_name>-<branch>`, copies `CLAUDE.local.md` files and
-`.claude/settings.local.json` into it, and switches the session into it with `EnterWorktree`. Builds
-go through `rbuild-auto` from inside the worktree. Handles removal with unsaved-work checks.
+`.claude/settings.local.json` into it, and switches the session into it with `EnterWorktree`. Handles
+removal with unsaved-work checks.
 
 ### synthesize-skill-update
 
