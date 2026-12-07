@@ -41,25 +41,58 @@ echo "host:         $HOST"
 echo "project path: $PROJECT_PATH"
 echo "issue iid:    $ISSUE_IID"
 
+# Every comment is saved in full here; the context prints older bot comments only as an index.
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/fix-issue"
+mkdir -p "$CACHE_DIR"
+chmod 700 "$CACHE_DIR"
+COMMENTS_FILE="$CACHE_DIR/${HOST}_${PROJECT_PATH//\//_}_${ISSUE_IID}.md"
+ISSUE_FILE=$(mktemp "$CACHE_DIR/issue.XXXXXX.json")
+trap 'rm -f "$ISSUE_FILE"' EXIT
+
 # Normalise both forges to {url, title, state, labels, milestone, assignees, description, notes}.
-# glab returns comments as .Notes; system notes (label, assignee and mention events) carry no
-# diagnostic content, and GitHub's issue view has no equivalent events.
+# System notes (label, assignee and mention events) carry no diagnostic content.
 if [[ $FORGE == gitlab ]]; then
-  glab issue view "$ISSUE_IID" --repo "$HOST/$PROJECT_PATH" --comments --output json | jq '{
+  # glab issue view --comments returns only the oldest 20 notes, dropping the newest; page
+  # through the notes API instead. GitLab has no bot flag: access-token bots are named
+  # group_<id>_bot_<hash> or project_<id>_bot_<hash>.
+  API_PATH="projects/$(jq -rn --arg p "$PROJECT_PATH" '$p | @uri')/issues/$ISSUE_IID"
+  glab api --hostname "$HOST" "$API_PATH" | jq --slurpfile pages <(
+    glab api --hostname "$HOST" --paginate "$API_PATH/notes?per_page=100&sort=asc&order_by=created_at") '{
     url: .web_url, title, state, labels,
     milestone: .milestone.title, assignees: [.assignees[].username], description,
-    notes: [(.Notes // [])[] | select(.system | not) | {at: .created_at, who: .author.username, body}]}'
+    notes: [($pages | add // [])[] | select(.system | not)
+            | {at: .created_at, who: .author.username, body,
+               bot: (.author.username | test("^(group|project)_[0-9]+_bot_"))}]}' >"$ISSUE_FILE"
 else
+  # The REST comments endpoint, unlike gh issue view, says which authors are bots.
   GH_HOST="$HOST" gh issue view "$ISSUE_IID" --repo "$PROJECT_PATH" \
-    --json url,title,state,labels,milestone,assignees,body,comments | jq '{
+    --json url,title,state,labels,milestone,assignees,body | jq --slurpfile pages <(
+    GH_HOST="$HOST" gh api --paginate "repos/$PROJECT_PATH/issues/$ISSUE_IID/comments?per_page=100") '{
     url, title, state, labels: [.labels[].name],
     milestone: .milestone.title, assignees: [.assignees[].login], description: .body,
-    notes: [.comments[] | {at: .createdAt, who: .author.login, body}]}'
-fi | jq -r '
-  # HTML comments hold bot state payloads, not text meant for readers.
+    notes: [($pages | add // [])[]
+            | {at: .created_at, who: .user.login, body, bot: (.user.type == "Bot")}]}' >"$ISSUE_FILE"
+fi
+
+# HTML comments hold bot state payloads, not text meant for readers.
+# shellcheck disable=SC2016
+NOTES_JQ='
   def clean: (. // "") | gsub("(?s)<!--.*?-->"; "") | gsub("^\\s+|\\s+$"; "");
-  [.notes[] | {at: .at[0:16], who: (.who | sub("^group_[0-9]+_bot_.*"; "bot")), body: (.body | clean)}
-   | select(.body != "")] as $notes
+  [.notes[] | {at: .at[0:16], who: (if .bot then "bot" else .who end), bot, body: (.body | clean)}
+   | select(.body != "")]
+  | (map(select(.bot)) | length) as $nbots
+  | reduce .[] as $n ({line: 1, bots: 0, out: []};
+      .bots += (if $n.bot then 1 else 0 end)
+      | .out += [$n + {line, older_bot: ($n.bot and .bots < $nbots)}]
+      | .line += 1 + ($n.body | split("\n") | length))
+  | .out'
+
+jq -r "$NOTES_JQ"' | .[] | "--- [\(.at)] \(.who):\n\(.body)"' "$ISSUE_FILE" >"$COMMENTS_FILE"
+
+jq -r --arg file "$COMMENTS_FILE" '
+  def clean: (. // "") | gsub("(?s)<!--.*?-->"; "") | gsub("^\\s+|\\s+$"; "");
+  ('"$NOTES_JQ"') as $notes
+  | ($notes | map(select(.older_bot)) | length) as $indexed
   | "url:        " + .url,
     "title:      " + .title,
     "state:      " + .state,
@@ -68,10 +101,13 @@ fi | jq -r '
     "assignees:  " + (.assignees | join(", ")),
     "\ndescription:",
     (.description | clean),
-    "\ncomments (\($notes | length), oldest first):",
-    ($notes[] | "--- [\(.at)] \(.who):\n\(.body)"),
+    "\ncomments (\($notes | length), oldest first; \($indexed) older bot comments as one-line index entries):",
+    "full text of every comment: \($file)",
+    ($notes[] | if .older_bot
+       then "--- [\(.at)] bot, line \(.line): \(.body | split("\n") | map(select(test("\\S"))) | first | .[0:160])"
+       else "--- [\(.at)] \(.who):\n\(.body)" end),
     "\nCI jobs referenced (description first, newest comment last):",
     ([(.description | clean), $notes[].body]
      | map([scan("https://[^\\s)\\]]+/(?:-/jobs/[0-9]+|actions/runs/[0-9]+(?:/job/[0-9]+)?)")])
      | add // [] | reduce .[] as $u ([]; (. - [$u]) + [$u]) | if length == 0 then "(none)" else .[] end)
-'
+' "$ISSUE_FILE"
