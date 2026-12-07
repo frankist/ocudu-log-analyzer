@@ -58,15 +58,8 @@ If the issue is clearly **not actionable** (e.g. pure environment issue, require
 
 If local reproduction is not possible but a code-level fix is still feasible (e.g. logic bug visible from reading the code), note this and proceed — marking reproduction as "skipped (requires external setup)".
 
-Before proceeding to Phase 3, state the investigation entry point in one sentence:
-> "I plan to start from [specific function / error string / component tag] because [one-line reason from the issue text]."
-
-Then ask via `AskUserQuestion`: "Does this look like the right starting point?"
-
-- **Yes, go ahead** → Phase 3
-- **No, start from…** or **I can give you more context** → incorporate the user's direction and re-state the entry point before proceeding
-
-Do not begin any code search until the user confirms the entry point.
+State the investigation entry point in one sentence, then go straight to Phase 3:
+> "Starting from [specific function / error string / component tag] because [one-line reason from the issue text]."
 
 ## Phase 3 — Code Investigation (read-only — no edits until Phase 6)
 
@@ -79,13 +72,9 @@ Tell the skill the reported symptom, affected component, and relevant error stri
 
 **Read code** in the current repo checkout, guided by log findings and the issue's stack traces, error strings, and component names. Identify the root cause (specific file:line), understand the fix scope, and list files that will change.
 
-**Search discipline:** Follow the confirmed entry point directly. After each read, decide: is the root cause now clear enough to report? If yes, move to Phase 4. If no, and you have not yet done 3 code reads, follow the single most-specific lead from what you just read. After 3 code reads without a confirmed root cause, **stop searching** — report what you found so far and ask:
+**Search discipline:** Start from the entry point. After each read, decide: is the root cause now clear enough to report? If yes, move to Phase 4. If no, follow the single most-specific lead from what you just read. When the leads run out, move to Phase 4 with your best hypothesis and the evidence that would confirm it.
 
-> "I've looked at [files examined] and haven't pinpointed the root cause yet. Current best guess: [hypothesis]. Does this match your understanding, or can you point me somewhere specific?"
-
-Incorporate the user's answer and resume — or move to Phase 4 if the user wants to proceed on the current hypothesis. Never cast a wider net silently.
-
-## Phase 4 — Report Analysis & Ask User
+## Phase 4 — Report Analysis
 
 Report the analysis findings to the user:
 
@@ -102,13 +91,9 @@ Report the analysis findings to the user:
 <high | medium | low> — <one sentence rationale>
 ```
 
-If the root cause is unclear, do **not** speculate — report what's missing and ask the user for it via `AskUserQuestion` (e.g. a specific log, reproduction step, or configuration). Incorporate the answer, update the analysis, and re-ask.
+If the root cause is unclear, set confidence to low and add a **Missing evidence** section naming what would settle it (e.g. a specific log, reproduction step, or configuration).
 
-Otherwise ask via `AskUserQuestion`: "Root cause analysis complete. Do you want to see a proposed fix?"
-
-- **Yes, propose a fix** → Phase 5
-- **Correct the analysis** → revise and re-ask
-- **No / Abort** → stop
+Continue to Phase 5 in the same message.
 
 ## Phase 5 — Propose Fix & Ask User
 
@@ -133,7 +118,7 @@ Present the fix plan:
 Ask via `AskUserQuestion`: "Do you want to proceed with this fix?"
 
 - **Proceed** → Phase 6
-- **Revise the fix plan** → revise and re-ask
+- **Revise the fix plan** or **Correct the analysis** → revise and re-ask
 - **Abort** → stop
 
 ## Phase 6 — Create Worktree
