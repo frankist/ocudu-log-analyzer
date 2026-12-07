@@ -22,7 +22,7 @@ It analyses the log in layers, starting with the cheap aggregate metrics and dri
 - Console output from unit tests or runtime
 - Pasted log snippets
 
-### fix-gitlab-issue
+### fix-issue
 
 Autonomously investigates and fixes a GitLab issue in an isolated git worktree. Trigger: share a GitLab issue URL and ask to fix or investigate it.
 
@@ -62,7 +62,7 @@ With this setup you can branch, edit layer reference files or skill instructions
 
 ### GitLab token
 
-`fix-gitlab-issue` requires a GitLab personal access token with `api` scope. Set it in one of two ways:
+`fix-issue` requires a GitLab personal access token with `api` scope. Set it in one of two ways:
 
 **Shell environment** — add to your `.bashrc` / `.zshrc`:
 
@@ -89,7 +89,7 @@ Skills trigger automatically from natural language. Examples:
 - "Analyze `/tmp/gnb.log`"
 - Pasting console output from a failed unit test that includes OCUDU log lines
 
-**fix-gitlab-issue**
+**fix-issue**
 - "Fix this issue: https://gitlab.com/ocudu/ocudu/-/issues/1234"
 - "Look at issue #567 and fix it"
 

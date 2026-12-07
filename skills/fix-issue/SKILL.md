@@ -1,5 +1,5 @@
 ---
-name: fix-gitlab-issue
+name: fix-issue
 description: >
   Use when the user provides a GitLab issue URL and asks to fix it, investigate it,
   work on it, or reproduce it. Trigger phrases: "fix this issue", "fix issue #N",
@@ -10,7 +10,7 @@ user-invocable: true
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/get_context.sh:*), Bash(${CLAUDE_SKILL_DIR}/scripts/create_mr.sh:*), Bash(${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/create_worktree.sh:*), Bash(${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/remove_worktree.sh:*)
 ---
 
-# fix-gitlab-issue
+# fix-issue
 
 Investigate a GitLab issue and produce a report with the root cause and suggested fix for the user to review.
 

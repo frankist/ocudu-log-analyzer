@@ -18,7 +18,7 @@ skills/
     references/
       analysis-guide.md          # Detailed analysis steps
       layers/                    # Per-layer reference files (metrics, sched, mac, phy, rrc, ...)
-  fix-gitlab-issue/
+  fix-issue/
     SKILL.md           # Skill for autonomously investigating and fixing a GitLab issue
     scripts/
       fetch_issue.sh   # Fetch issue metadata + comments
@@ -37,7 +37,7 @@ Triggered automatically when a user shares a `.log` file or OCUDU-formatted cons
 
 Layer knowledge lives in `references/layers/*.md` — these files grow over time as new patterns are discovered. After each analysis, append new generalisable findings to the relevant layer file's **Accumulated knowledge** section.
 
-### fix-gitlab-issue
+### fix-issue
 
 Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted `rbuild-auto` builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR.
 
