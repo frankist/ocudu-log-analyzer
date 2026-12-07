@@ -63,9 +63,6 @@ Worktree ready.
   Location  : $WORKTREE_PATH
   Branch    : $BRANCH
 
-To build, from the worktree:
-  rbuild-auto build -q --target <target>
-
 CLAUDE.local.md: $LOCAL_MD_COUNT file(s) copied from $REPO_ROOT
 settings.local : $LOCAL_SETTINGS
 EOF

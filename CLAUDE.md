@@ -14,10 +14,10 @@ A Claude Code plugin (`ocudu-tools`) containing skills for working with [OCUDU](
   marketplace.json     # Marketplace listing pointing to frankist/ocudu-tools on GitHub
 skills/
   fix-issue/
-    SKILL.md           # Skill for autonomously investigating and fixing a GitLab issue
+    SKILL.md           # Skill for autonomously investigating and fixing a GitLab or GitHub issue
     scripts/
-      fetch_issue.sh   # Fetch issue metadata + comments
-      create_mr.sh     # Open an MR for the fix
+      get_context.sh   # Fetch issue metadata + comments
+      create_mr.sh     # Open an MR or PR for the fix
   synthesize-skill-update/
     SKILL.md           # Skill for synthesizing user-branch changes into main
   manage-worktree/
@@ -28,16 +28,16 @@ skills/
 
 ### fix-issue
 
-Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted `rbuild-auto` builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR.
+Triggered when the user provides a GitLab or GitHub issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR or PR.
 
-Scripts under `scripts/` wrap the GitLab API calls. `GITLAB_AI_TOKEN` env var must be set (api-scoped personal access token).
+Scripts under `scripts/` wrap `glab` and `gh`; whichever the issue needs must be installed and authenticated.
 
 ### manage-worktree
 
 Triggered when the user asks to create or remove a git worktree. Creates the worktree under
 `<repo_parent>/<repo_name>-worktrees/<repo_name>-<branch>`, copies `CLAUDE.local.md` files and
-`.claude/settings.local.json` into it, and switches the session into it with `EnterWorktree`. Builds
-go through `rbuild-auto` from inside the worktree. Handles removal with unsaved-work checks.
+`.claude/settings.local.json` into it, and switches the session into it with `EnterWorktree`. Handles
+removal with unsaved-work checks.
 
 ### synthesize-skill-update
 
@@ -51,5 +51,7 @@ Run by the maintainer when reviewing a PR from a user branch. Reads the diff aga
 Before opening a PR: run `/ocudu-tools:synthesize-skill-update` on your branch to clean it up first.
 
 ## Extending the plugin
+
+Before adding, editing, renaming or removing a skill, read [`DESIGN.md`](DESIGN.md).
 
 To add a new skill, create `skills/<skill-name>/SKILL.md` with frontmatter (`name`, `description`, `version`) and the skill instructions. No build step or registration needed — Claude Code discovers skills from the directory structure defined in `plugin.json`.
