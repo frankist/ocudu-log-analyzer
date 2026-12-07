@@ -52,4 +52,6 @@ Before opening a PR: run `/ocudu-tools:synthesize-skill-update` on your branch t
 
 ## Extending the plugin
 
+Before adding, editing, renaming or removing a skill, read [`DESIGN.md`](DESIGN.md).
+
 To add a new skill, create `skills/<skill-name>/SKILL.md` with frontmatter (`name`, `description`, `version`) and the skill instructions. No build step or registration needed — Claude Code discovers skills from the directory structure defined in `plugin.json`.
