@@ -13,11 +13,6 @@ A Claude Code plugin (`ocudu-tools`) containing skills for working with [OCUDU](
   plugin.json          # Plugin manifest (name, description, author)
   marketplace.json     # Marketplace listing pointing to frankist/ocudu-tools on GitHub
 skills/
-  analyze-ocudu-log/
-    SKILL.md           # Skill definition and instructions
-    references/
-      analysis-guide.md          # Detailed analysis steps
-      layers/                    # Per-layer reference files (metrics, sched, mac, phy, rrc, ...)
   fix-issue/
     SKILL.md           # Skill for autonomously investigating and fixing a GitLab issue
     scripts/
@@ -30,12 +25,6 @@ skills/
 ```
 
 ## Skills
-
-### analyze-ocudu-log
-
-Triggered automatically when a user shares a `.log` file or OCUDU-formatted console output. Analyses logs in layers: starts with METRICS (cheap), then drills into SCHED, MAC, PHY, RRC, F1AP, NGAP, E1AP only when anomalies are found.
-
-Layer knowledge lives in `references/layers/*.md` — these files grow over time as new patterns are discovered. After each analysis, append new generalisable findings to the relevant layer file's **Accumulated knowledge** section.
 
 ### fix-issue
 
