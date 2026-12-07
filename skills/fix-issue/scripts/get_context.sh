@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # get_context.sh <issue_url>
 # Checks glab is installed and authenticated, parses the issue URL, fetches issue data.
-# Outputs: gitlab host, project path, issue iid, then the full issue JSON.
+# Outputs: gitlab host, project path, issue iid, issue fields, human comments oldest first,
+# and the CI job URLs referenced, newest last.
 set -euo pipefail
 
 URL="${1:-}"
@@ -39,13 +40,23 @@ ISSUE_JSON=$(glab issue view "$ISSUE_IID" \
   --comments \
   --output json)
 
+# glab returns comments as .Notes. System notes (label, assignee and mention events) and
+# HTML comments (bot state payloads) carry no diagnostic content.
 echo "$ISSUE_JSON" | jq -r '
-  "title:      " + .title,
-  "labels:     " + ([.labels[]] | join(", ")),
-  "milestone:  " + (.milestone.title // "(none)"),
-  "assignees:  " + ([.assignees[].username] | join(", ")),
-  "\ndescription:",
-  .description,
-  "\ncomments (" + (.comments | length | tostring) + "):",
-  (.comments[]? | "[\(.author.username)]: \(.body)")
+  def clean: gsub("(?s)<!--.*?-->"; "") | gsub("^\\s+|\\s+$"; "");
+  [(.Notes // [])[] | select(.system | not) | {at: .created_at[0:16], who: (.author.username | sub("^group_[0-9]+_bot_.*"; "bot")), body: (.body | clean)}
+   | select(.body != "")] as $notes
+  | "url:        " + .web_url,
+    "title:      " + .title,
+    "state:      " + .state,
+    "labels:     " + ([.labels[]] | join(", ")),
+    "milestone:  " + (.milestone.title // "(none)"),
+    "assignees:  " + ([.assignees[].username] | join(", ")),
+    "\ndescription:",
+    (.description | clean),
+    "\ncomments (\($notes | length), oldest first):",
+    ($notes[] | "--- [\(.at)] \(.who):\n\(.body)"),
+    "\nCI jobs referenced (description first, newest comment last):",
+    ([(.description | clean), $notes[].body] | map([scan("https://[^\\s)\\]]+/-/jobs/[0-9]+")]) | add // []
+     | reduce .[] as $u ([]; (. - [$u]) + [$u]) | if length == 0 then "(none)" else .[] end)
 '

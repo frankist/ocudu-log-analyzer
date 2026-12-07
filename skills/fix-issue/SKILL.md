@@ -31,7 +31,9 @@ From the context output, assign:
 
 ## Phase 1 — Read Issue
 
-The context output contains the parsed issue fields. Display a compact summary to the user:
+The context output above is the whole issue: fields, description, human comments oldest first, and the CI jobs
+it references. Work from it; re-fetch nothing. Open your first message with a compact summary, followed by the
+Phase 2 assessment and entry point in that same message:
 ```
 Issue #<IID>: <title>
 Labels: <labels>  |  Milestone: <milestone>
@@ -63,14 +65,18 @@ State the investigation entry point in one sentence, then go straight to Phase 3
 
 ## Phase 3 — Code Investigation (read-only — no edits until Phase 6)
 
-**Analyze logs.** Read the issue and all its comments for log data. Take the newest CI job they reference
-(e.g. `https://gitlab.com/<project>/-/jobs/<id>`): a later comment often points at a rerun. If `analyze-ran-log`
-is available, call it with the Skill tool on that job URL or on the inline OCUDU log output, before reading logs
-yourself. It covers Retina runs and unit-test (ctest/gtest) jobs alike.
+**Analyze logs.** Take the last entry of the context's `CI jobs referenced` list: a later comment often points
+at a rerun. If `analyze-ran-log` is available, call it with the Skill tool on that job URL, or on the inline OCUDU
+log output when no job is listed, before reading logs yourself. It covers Retina runs and unit-test (ctest/gtest)
+jobs alike.
 
 Tell the skill the reported symptom, affected component, and relevant error strings from the issue.
 
 **Read code** in the current repo checkout, guided by log findings and the issue's stack traces, error strings, and component names. Identify the root cause (specific file:line), understand the fix scope, and list files that will change.
+
+Locate before reading: Grep the exact error string or log tag to get file:line, then Read only that function's
+line range with `offset`/`limit`, not the whole file. When a lead spans many files (every caller of X, every
+implementation of an interface), hand the sweep to an `Explore` agent and keep only its file:line answer.
 
 **Search discipline:** Start from the entry point. After each read, decide: is the root cause now clear enough to report? If yes, move to Phase 4. If no, follow the single most-specific lead from what you just read. When the leads run out, move to Phase 4 with your best hypothesis and the evidence that would confirm it.
 
@@ -140,8 +146,6 @@ Take `WORKTREE_PATH` from the `Location` line of its summary.
 
 All subsequent file reads and edits must target paths under `$WORKTREE_PATH`, not the main repo checkout.
 
-**Read project instructions.** Check `$WORKTREE_PATH/CLAUDE.md` for test conventions.
-
 Build and test with `rbuild-auto` run from inside the worktree; it keeps one build dir per checkout and shares
 ccache with the other checkouts.
 
@@ -163,7 +167,9 @@ Document the result as one of:
 
 Make the code changes in `$WORKTREE_PATH`. Follow all coding conventions from `CLAUDE.md` and the project's `.clang-format`.
 
-**Build only the specific target(s) affected by the fix** — never build all targets. Identify the relevant target from the test file path or CMakeLists.txt and build it directly:
+**Build only the specific target(s) affected by the fix** — never build all targets. List the test targets that
+cover a changed file with `(cd "$WORKTREE_PATH" && rbuild-auto tests-for <file>)` rather than reading
+CMakeLists.txt, then build them directly:
 ```bash
 (cd "$WORKTREE_PATH" && rbuild-auto build -q --target <specific_target>)
 ```
@@ -202,7 +208,7 @@ Write the report file at `$WORKTREE_PATH/ISSUE_FIX_REPORT.md`. Do not stage or c
 <What was changed and why — rationale for the chosen approach, alternatives rejected>
 
 ## Changed Files
-<output of: git -C "$WORKTREE_PATH" diff>
+- `<path>` — <one line: what changed>
 
 ## Test Results
 | Test | Result |
@@ -249,7 +255,8 @@ Write the report file at `$WORKTREE_PATH/ISSUE_FIX_REPORT.md`. Do not stage or c
 Reference the MR with `!<MR_IID>`.
 ```
 
-Show the full report inline to the user and **stop**. Wait for the user to explicitly approve before doing anything with git.
+Reply with the report path and only its Root Cause, Fix, Test Results and Confidence sections; the commit and MR
+drafts stay in the file. Then **stop**. Wait for the user to explicitly approve before doing anything with git.
 
 ## Phase 10 — Commit, Push, Create MR (user-triggered only)
 
@@ -282,7 +289,7 @@ EOF
 <MR description>
 EOF
 )"
-   bash "$CLAUDE_SKILL_DIR/scripts/create_mr.sh" \
+   "${CLAUDE_SKILL_DIR}/scripts/create_mr.sh" \
      "$WORKTREE_PATH" \
      "fix/issue-<IID>-<slug>" "$BASE_BRANCH" \
      "$MR_TITLE" "$MR_DESC"
@@ -297,7 +304,5 @@ EOF
 
 - `glab` command fails → print the raw output and stop with a clear error.
 - Build fails repeatedly → document errors, stop, include them in the report.
-- Tests fail after fix → include failure output in the report; do not create MR until user decides.
-- Worktree path already exists → `create_worktree.sh` reuses it if the branch matches; otherwise it creates one with a `-2` suffix.
 - Push rejected (non-fast-forward) → do not force-push; inform the user and stop.
 - MR creation fails → print the raw `create_mr.sh` output and stop; the worktree is preserved for retry.

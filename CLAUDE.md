@@ -16,7 +16,7 @@ skills/
   fix-issue/
     SKILL.md           # Skill for autonomously investigating and fixing a GitLab issue
     scripts/
-      fetch_issue.sh   # Fetch issue metadata + comments
+      get_context.sh   # Fetch issue metadata + comments
       create_mr.sh     # Open an MR for the fix
   synthesize-skill-update/
     SKILL.md           # Skill for synthesizing user-branch changes into main
