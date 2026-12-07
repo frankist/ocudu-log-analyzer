@@ -33,8 +33,10 @@ From the context output, assign:
 
 ## Phase 1 — Read Issue
 
-The context output above is the whole issue: fields, description, human comments oldest first, and the CI jobs
-it references. Work from it; re-fetch nothing. Open your first message with a compact summary, followed by the
+The context output above is the whole issue: fields, description, comments oldest first, and the CI jobs it
+references. Work from it; re-fetch nothing. Human comments and the newest bot comment are inline; each older bot
+comment is a one-line index entry with a line number in the comments file the context names. Read an entry's full
+text (`Read` with that line as `offset`) only when its summary bears on the investigation. Open your first message with a compact summary, followed by the
 Phase 2 assessment and entry point in that same message:
 ```
 Issue #<IID>: <title>
@@ -45,7 +47,7 @@ Comments: <N> (<commenter usernames>)
 
 ## Phase 2 — Feasibility Assessment
 
-Read both the issue description and **comments**. Both can contain important information about the setup, actual diagnosis, a narrowed-down root cause, or additional log evidence.
+Read both the issue description and **comments**. Both can contain important information about the setup, actual diagnosis, a narrowed-down root cause, or additional log evidence. Comments are newer: where one contradicts or narrows the description, the comment wins.
 
 Assess the issue:
 

@@ -26,6 +26,10 @@ into the report as a confidence level and the missing evidence, rather than into
   payloads, and unused fields; extract the values a later phase needs (URLs, IDs) as a list.
 - Verify every field a script reads against real output before relying on it. `glab` returns
   issue comments as `.Notes`, not `.comments`; a wrong key fails silently as an empty list.
+- Fetch everything, inline only what matters. Page through list endpoints (`glab issue view
+  --comments` returns only the oldest 20 notes). Repetitive machine content, such as older bot
+  comments, goes to a file; the context carries one index line per item, with a line number to
+  read it by.
 - Fetch once. Later phases reuse the context output rather than re-querying.
 - Locate, then read: grep for the exact string, read the line range, and hand multi-file sweeps
   to a subagent that returns file:line.
