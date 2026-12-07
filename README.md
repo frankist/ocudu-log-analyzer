@@ -6,11 +6,11 @@ Claude Code skills for working with [OCUDU](https://github.com/srsran/ocudu) —
 
 ### fix-issue
 
-Autonomously investigates and fixes a GitLab issue in an isolated git worktree. Trigger: share a GitLab issue URL and ask to fix or investigate it.
+Autonomously investigates and fixes a GitLab or GitHub issue in an isolated git worktree. Trigger: share an issue URL and ask to fix or investigate it.
 
-The skill reads the issue and all comments, assesses whether a local fix is feasible, creates a worktree on a new branch, locates the relevant code, attempts to reproduce the bug, implements a fix, and validates it with targeted builds and tests. It then writes a report and—on your approval—commits, pushes, and opens an MR.
+The skill reads the issue and all comments, assesses whether a local fix is feasible, creates a worktree on a new branch, locates the relevant code, attempts to reproduce the bug, implements a fix, and validates it with targeted builds and tests. It then writes a report and—on your approval—commits, pushes, and opens an MR (GitLab) or PR (GitHub).
 
-Requires `GITLAB_AI_TOKEN` (api-scoped personal access token) in your environment.
+Requires `glab` (GitLab) or `gh` (GitHub), installed and authenticated.
 
 ### synthesize-skill-update
 
@@ -42,24 +42,15 @@ With this setup you can branch, edit skill instructions, and commit your finding
 
 ## Configuration
 
-### GitLab token
+### Forge CLI
 
-`fix-issue` requires a GitLab personal access token with `api` scope. Set it in one of two ways:
-
-**Shell environment** — add to your `.bashrc` / `.zshrc`:
+`fix-issue` talks to the forge through its CLI. Authenticate the one hosting your issues:
 
 ```bash
-export GITLAB_AI_TOKEN=glpat-xxxxxxxxxxxxxxxxxxxx
-```
-
-**Claude Code settings** — add to `~/.claude/settings.json` so it is always available inside Claude Code sessions:
-
-```json
-{
-  "env": {
-    "GITLAB_AI_TOKEN": "glpat-xxxxxxxxxxxxxxxxxxxx"
-  }
-}
+# GitLab
+glab auth login --hostname gitlab.com
+# GitHub
+gh auth login
 ```
 
 ## Usage
@@ -68,6 +59,7 @@ Skills trigger automatically from natural language. Examples:
 
 **fix-issue**
 - "Fix this issue: https://gitlab.com/ocudu/ocudu/-/issues/1234"
+- "Investigate https://github.com/<owner>/<repo>/issues/42"
 - "Look at issue #567 and fix it"
 
 ## Contributing

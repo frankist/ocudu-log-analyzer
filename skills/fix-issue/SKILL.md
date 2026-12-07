@@ -1,10 +1,10 @@
 ---
 name: fix-issue
 description: >
-  Use when the user provides a GitLab issue URL and asks to fix it, investigate it,
+  Use when the user provides a GitLab or GitHub issue URL and asks to fix it, investigate it,
   work on it, or reproduce it. Trigger phrases: "fix this issue", "fix issue #N",
-  "look at this gitlab issue", "work on this ticket", "work on this issue",
-  followed by or combined with a GitLab URL or issue number.
+  "look at this issue", "work on this ticket", "work on this issue",
+  followed by or combined with an issue URL or number.
 version: 1.0.0
 user-invocable: true
 allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/get_context.sh:*), Bash(${CLAUDE_SKILL_DIR}/scripts/create_mr.sh:*), Bash(${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/create_worktree.sh:*), Bash(${CLAUDE_SKILL_DIR}/../manage-worktree/scripts/remove_worktree.sh:*)
@@ -12,9 +12,10 @@ allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/get_context.sh:*), Bash(${CLAUDE
 
 # fix-issue
 
-Investigate a GitLab issue and produce a report with the root cause and suggested fix for the user to review.
+Investigate a GitLab or GitHub issue and produce a report with the root cause and suggested fix for the user to review.
 
-If the user accepts the report, proceed with the proposed fix, commit and PR.
+If the user accepts the report, proceed with the proposed fix, commit and MR. Below, **MR** means a GitLab merge
+request or a GitHub pull request, whichever `FORGE` hosts the issue.
 
 ## Context
 
@@ -25,7 +26,8 @@ If the user accepts the report, proceed with the proposed fix, commit and PR.
 If the context script failed, stop — the error message already tells the user what to fix.
 
 From the context output, assign:
-- `GITLAB_HOST` — from `gitlab host:`
+- `FORGE` — from `forge:` (`gitlab` or `github`)
+- `HOST` — from `host:`
 - `PROJECT_PATH` — from `project path:`
 - `ISSUE_IID` — from `issue iid:`
 
@@ -129,9 +131,10 @@ Ask via `AskUserQuestion`: "Do you want to proceed with this fix?"
 
 ## Phase 6 — Create Worktree
 
-**Determine base branch.** Default to `dev`. Override if:
+**Determine base branch.** Default to the remote's default branch
+(`git rev-parse --abbrev-ref origin/HEAD`, minus the `origin/` prefix). Override if:
 - The issue description or milestone explicitly names a target branch.
-- A label like `branch::xyz` is present.
+- A label names one (e.g. `branch::xyz`).
 
 **Create branch name:** `fix/issue-<IID>-<3-4-word-slug>` where the slug is a lowercase hyphenated summary of the issue title (e.g. `fix/issue-1234-null-ptr-in-scheduler`).
 
@@ -245,8 +248,9 @@ Write the report file at `$WORKTREE_PATH/ISSUE_FIX_REPORT.md`. Do not stage or c
   Fixes #<IID>
 
 **Issue comment** — if the analysis adds material information not in the original issue (regression commit, misidentified cause, new specific details), post a brief comment:
-  glab issue note create "$ISSUE_IID" --message "<comment>" --repo "$GITLAB_HOST/$PROJECT_PATH"
-Reference the MR with `!<MR_IID>`.
+  gitlab: glab issue note create "$ISSUE_IID" --message "<comment>" --repo "$HOST/$PROJECT_PATH"
+  github: GH_HOST="$HOST" gh issue comment "$ISSUE_IID" --body "<comment>" --repo "$PROJECT_PATH"
+Reference the MR as `!<MR_IID>` on GitLab, `#<PR_NUMBER>` on GitHub.
 ```
 
 Reply with the report path and only its Root Cause, Fix, Test Results and Confidence sections; the commit and MR
@@ -284,7 +288,7 @@ EOF
 EOF
 )"
    "${CLAUDE_SKILL_DIR}/scripts/create_mr.sh" \
-     "$WORKTREE_PATH" \
+     "$FORGE" "$HOST" "$WORKTREE_PATH" \
      "fix/issue-<IID>-<slug>" "$BASE_BRANCH" \
      "$MR_TITLE" "$MR_DESC"
    ```
@@ -296,7 +300,7 @@ EOF
 
 ## Error handling
 
-- `glab` command fails → print the raw output and stop with a clear error.
+- `glab` or `gh` command fails → print the raw output and stop with a clear error.
 - Build fails repeatedly → document errors, stop, include them in the report.
 - Push rejected (non-fast-forward) → do not force-push; inform the user and stop.
 - MR creation fails → print the raw `create_mr.sh` output and stop; the worktree is preserved for retry.

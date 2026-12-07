@@ -14,10 +14,10 @@ A Claude Code plugin (`ocudu-tools`) containing skills for working with [OCUDU](
   marketplace.json     # Marketplace listing pointing to frankist/ocudu-tools on GitHub
 skills/
   fix-issue/
-    SKILL.md           # Skill for autonomously investigating and fixing a GitLab issue
+    SKILL.md           # Skill for autonomously investigating and fixing a GitLab or GitHub issue
     scripts/
       get_context.sh   # Fetch issue metadata + comments
-      create_mr.sh     # Open an MR for the fix
+      create_mr.sh     # Open an MR or PR for the fix
   synthesize-skill-update/
     SKILL.md           # Skill for synthesizing user-branch changes into main
   manage-worktree/
@@ -28,9 +28,9 @@ skills/
 
 ### fix-issue
 
-Triggered when the user provides a GitLab issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR.
+Triggered when the user provides a GitLab or GitHub issue URL and asks to fix, investigate, or reproduce it. Reads the issue and comments, assesses feasibility, creates a git worktree on a new branch, searches for the relevant code, attempts reproduction, implements a fix, validates it with targeted builds and tests, and writes a report. On user approval, commits, pushes, and opens an MR or PR.
 
-Scripts under `scripts/` wrap the GitLab API calls. `GITLAB_AI_TOKEN` env var must be set (api-scoped personal access token).
+Scripts under `scripts/` wrap `glab` and `gh`; whichever the issue needs must be installed and authenticated.
 
 ### manage-worktree
 
