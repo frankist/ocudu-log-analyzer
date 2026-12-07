@@ -4,24 +4,6 @@ Claude Code skills for working with [OCUDU](https://github.com/srsran/ocudu) —
 
 ## Skills
 
-### analyze-ocudu-log
-
-Analyses log files and console output from any OCUDU application. Activates automatically when you share a log file or unit test output containing OCUDU log lines.
-
-It analyses the log in layers, starting with the cheap aggregate metrics and drilling into specific protocol layers only when anomalies are found.
-
-**Covered layers:**
-- `METRICS` — scheduler, MAC, PHY and executor KPI windows
-- `SCHED` — slot decisions, PRACH/RACH events, HARQ chains
-- `MAC` — cell lifecycle, pipeline timing
-- `PHY` — LDPC processing latencies
-- `RRC`, `F1AP`, `NGAP`, `E1AP` — control and user-plane signalling (stubs, populated over time)
-
-**Supported log sources:**
-- Log files from any OCUDU application: `gnb`, `du`, `cu`, `cu_cp`, `cu_up`
-- Console output from unit tests or runtime
-- Pasted log snippets
-
 ### fix-issue
 
 Autonomously investigates and fixes a GitLab issue in an isolated git worktree. Trigger: share a GitLab issue URL and ask to fix or investigate it.
@@ -56,7 +38,7 @@ git clone https://github.com/frankist/ocudu-tools
 ln -s ./ocudu-tools/<your_skill_of_choice> <path_to_project_or_home>/.claude/skills
 ```
 
-With this setup you can branch, edit layer reference files or skill instructions, and commit your findings — then open a PR to share them back.
+With this setup you can branch, edit skill instructions, and commit your findings — then open a PR to share them back.
 
 ## Configuration
 
@@ -84,11 +66,6 @@ export GITLAB_AI_TOKEN=glpat-xxxxxxxxxxxxxxxxxxxx
 
 Skills trigger automatically from natural language. Examples:
 
-**analyze-ocudu-log**
-- "Why is RACH failing?" (with a log file open)
-- "Analyze `/tmp/gnb.log`"
-- Pasting console output from a failed unit test that includes OCUDU log lines
-
 **fix-issue**
 - "Fix this issue: https://gitlab.com/ocudu/ocudu/-/issues/1234"
 - "Look at issue #567 and fix it"
@@ -105,7 +82,7 @@ Skills trigger automatically from natural language. Examples:
 ### Proposing a skill update
 
 1. Branch off `main`: `git checkout -b <your-name>`
-2. Make your changes — add knowledge to layer files, refine instructions, fix gaps
+2. Make your changes — refine instructions, fix gaps
 3. Run `/ocudu-tools:synthesize-skill-update` to clean up your branch before submitting
 4. Open a PR against `main`
 
